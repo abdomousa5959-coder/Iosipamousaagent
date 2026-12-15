@@ -5,7 +5,7 @@ on:
     branches: [main]
 jobs:
   ipa:
-    runs-on: macos-13
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
