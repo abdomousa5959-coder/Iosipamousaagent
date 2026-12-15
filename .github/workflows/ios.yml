@@ -1,0 +1,35 @@
+name: build-ipa
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  ipa:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: scaffold ios
+        run: flutter create --platforms=ios --org com.apklive --project-name mode_agent .
+      - name: set display name
+        run: |
+          PL=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 🇪🇬 mousa agent 🇪🇬" "$PL"
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: package ipa
+        run: |
+          mkdir -p build/ios/payload/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/payload/Payload/
+          cd build/ios/payload && zip -qry ../mousa-agent.ipa Payload
+          ls -l ../mousa-agent.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mousa-agent-ipa
+          path: build/ios/mousa-agent.ipa
+          retention-days: 5
